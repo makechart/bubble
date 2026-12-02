@@ -204,15 +204,21 @@ mod = ({ctx, t}) ->
     @valid = @data.filter -> Array.isArray(it.area) and !isNaN(it.area.reduce(((a,b) -> a + b),0))
     @groups = Array.from(new Set(@valid.map -> it.group)).filter(-> it?)
     @sim = null
-    lgdata = @groups.map -> {key: it, text: it}
-    lgdata.sort (a, b) -> if a.key > b.key => 1 else if a.key < b.key => -1 else 0
-    @legend.data lgdata
-
     if @binding.color =>
       @tint.extent(extent(@data.filter(->!isNaN(it.color)).map(->+it.color)))
       @tint.mode chart.utils.tint.mode.continuous
     else
       @tint.mode chart.utils.tint.mode.ordinal
+      # 配色依資料順序 ( 第一次出現的順序 ) 先分好, 圖例 ( 排過序, 扇形的圖例在下方時反過來 ) 才不會先拿色: 不然換 palette 時 tint.set 會 reset,
+      # 顏色就跟著畫了幾次而變, 只畫一次的分享頁與重畫多次的編輯器不一樣
+      # key 跟 _color 一致: 有群組 ( 且不是 from palette ) 用群組, 不然用各個 area 欄位
+      if @cfg.palette => @tint.set @cfg.palette
+      if @groups.length and @cfg.pie.color != 'from palette' => @groups.map (g) ~> @tint.get g
+      else @binding.area.map (b, i) ~> @tint.get(b.key or i)
+
+    lgdata = @groups.map -> {key: it, text: it}
+    lgdata.sort (a, b) -> if a.key > b.key => 1 else if a.key < b.key => -1 else 0
+    @legend.data lgdata
 
     # lightness respect group color and use different lightness in other wedges.
     #  - not applicable since we don't have an explicit order or lightness (unlike dark to light / light to dark)
