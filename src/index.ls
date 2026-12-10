@@ -1,6 +1,6 @@
 module.exports =
   pkg:
-    name: 'bubble', version: '0.0.1'
+    name: 'bubble', version: '0.0.12'
     # lite: 不帶 d3 的 base. 補間改用 chart.anim, 可以逐格錄影 ( 見 @plotdb/chart utils/anim )
     extend: {name: "@makechart/base", version: "^0.2.2", path: "lite/index.html"}
     # 版面用 d3-hierarchy ( pack ) 與 d3-force ( 依相依順序載入, 不需要 d3 core ) 加 d3-force-boundary
@@ -42,6 +42,29 @@ mod = ({ctx, t}) ->
       #color: {key: \cat}
       #area: [{key: \val1}, {key: \val2}]
       area: [{key: \val1, unit: 'MB'}]
+  # 樣式預設集: 網站先把設定重設成預設值, 再深度合併 config. 所以只寫跟預設不同的部分
+  styles:
+    * id: \default, name: {en: "Default", "zh-TW": "預設"}, config: {}
+    # 各組排成一圈
+    * id: \ring, name: {en: "Ring of groups", "zh-TW": "環狀分組"}
+      config: dynamics: {anchor: \circular}
+    # 各組排成格狀, 方便逐組比較
+    * id: \grid, name: {en: "Grid of groups", "zh-TW": "格狀分組"}
+      config:
+        dynamics: {anchor: \array}
+        legend: {position: \bottom}
+    # 泡泡裡只寫數值, 名稱靠提示框
+    * id: \values, name: {en: "Values only", "zh-TW": "只標數值"}
+      config: label: {enabled: \value, format: \.2~s}
+    # 只在最大的幾個泡泡寫名稱, 其他靠提示框
+    * id: \names, name: {en: "Top names", "zh-TW": "只標大泡泡"}
+      config:
+        label: {enabled: \name, trim: {enabled: true, keep: 12}}
+    # 極簡: 泡泡裡不寫字, 圖例在下且不帶全選按鈕
+    * id: \minimal, name: {en: "Minimal", "zh-TW": "極簡"}
+      config:
+        label: {enabled: \none}
+        legend: {position: \bottom, actions: false}
   config: chart.utils.config.from({
     preset: \default
     legend: \legend
@@ -307,8 +330,9 @@ mod = ({ctx, t}) ->
         if od._x => d._x = od._x else if !d._x => d._x = d.x
         if od._y => d._y = od._y else if !d._y => d._y = d.y
 
+        # 點到的是扇形 ( path.data ), base 的 dataAccessor 讀它的 _raw 送 select 事件, 所以每個扇形都帶著整列原始資料
         d.paths = (d.area or []).map (e,i) ->
-          {name: d.name, group: d.group, area: e, idx: i} <<< ((od.paths or [])[i] or {}){old, cur}
+          {name: d.name, group: d.group, area: e, idx: i, _raw: d._raw} <<< ((od.paths or [])[i] or {}){old, cur}
         sum = 0
         da = if d.paths.length > 1 => (d.paths.0.area - d.paths.1.area)/4 else 0
         for i from 0 til d.paths.length =>

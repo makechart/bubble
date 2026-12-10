@@ -1,5 +1,12 @@
 # Change Logs
 
+## v0.0.12
+
+ - add style presets ( `mod.styles` ): default, ring ( 環狀分組 ), grid ( 格狀分組 ), values ( 只標數值 ), names ( 只標大泡泡 ), minimal ( 極簡 )
+ - fix bug: the `select` event had no `data`. the clicked element is a wedge ( `path.data` ), whose bound data didn't carry the raw row, so the base's data accessor got nothing. every wedge now carries `_raw`, the whole original row
+ - sync `pkg.version` in the module with `package.json`
+
+
 ## v0.0.11
 
  - fix bug: colors depended on how many times the chart was drawn ( the legend, in a different order than the marks, took colors first, and setting the palette reset that only on the first draw ), so the editor and the shared page could color categories differently. colors are now assigned in data order ( first appearance gets the first color ). snapshots updated
